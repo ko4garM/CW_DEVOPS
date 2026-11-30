@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/ko4garM/CW_DEVOPS/internal/config"
 	"github.com/ko4garM/CW_DEVOPS/internal/database"
@@ -34,6 +35,27 @@ func main() {
 	comparisonHandler := handlers.NewComparisonHandler(comparisonService)
 
 	router := gin.Default()
+
+	router.Use(cors.New(cors.Config{
+		AllowOrigins: []string{
+			"http://192.168.0.116:5173",
+			"http://localhost:5173",
+			"https://ko4garm.github.io",
+		},
+		AllowMethods: []string{
+			"GET",
+			"POST",
+			"DELETE",
+			"OPTIONS",
+		},
+		AllowHeaders: []string{
+			"Origin",
+			"Content-Type",
+			"Accept",
+		},
+		AllowCredentials: false,
+	}))
+
 	router.Static("/docs", "./docs")
 
 	router.GET("/health", func(c *gin.Context) {
