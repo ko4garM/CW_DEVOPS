@@ -19,7 +19,10 @@ services:
       retries: 5
 
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: experiment-comparator:local
     container_name: experiment-comparator-app
     restart: unless-stopped
     environment:
@@ -30,7 +33,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-
 volumes:
   postgres_data:
 

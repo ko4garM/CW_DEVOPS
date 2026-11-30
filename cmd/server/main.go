@@ -40,6 +40,7 @@ func main() {
 		AllowOrigins: []string{
 			"http://192.168.0.116:5173",
 			"http://localhost:5173",
+			"http://localhost:8080"
 			"https://ko4garm.github.io",
 		},
 		AllowMethods: []string{
