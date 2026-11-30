@@ -1,0 +1,36 @@
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: experiment-comparator-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: experiments
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d experiments"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: experiment-comparator-app
+    restart: unless-stopped
+    environment:
+      PORT: 8080
+      DATABASE_DSN: "host=db user=postgres password=postgres dbname=experiments port=5432 sslmode=disable"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+
