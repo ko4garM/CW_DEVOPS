@@ -1,0 +1,308 @@
+
+openapi: 3.0.3
+
+info:
+  title: Experiment Comparator API
+  description: REST API для хранения и сравнения результатов вычислительных экспериментов
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local Docker deployment
+
+tags:
+  - name: Health
+    description: Проверка состояния сервиса
+  - name: Experiments
+    description: Управление экспериментами
+  - name: Results
+    description: Управление результатами экспериментов
+  - name: Comparison
+    description: Сравнение алгоритмов
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Проверить состояние сервера
+      responses:
+        '200':
+          description: Сервис работает
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service:
+                    type: string
+                    example: experiment-comparator
+                  status:
+                    type: string
+                    example: ok
+
+  /api/v1/experiments:
+    post:
+      tags: [Experiments]
+      summary: Создать эксперимент
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExperiment'
+      responses:
+        '201':
+          description: Эксперимент создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '400':
+          description: Ошибка валидации
+        '500':
+          description: Внутренняя ошибка сервера
+
+    get:
+      tags: [Experiments]
+      summary: Получить список экспериментов
+      responses:
+        '200':
+          description: Список экспериментов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Experiment'
+
+  /api/v1/experiments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentID'
+
+    get:
+      tags: [Experiments]
+      summary: Получить эксперимент по ID
+      responses:
+        '200':
+          description: Эксперимент найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Experiment'
+        '404':
+          description: Эксперимент не найден
+
+    delete:
+      tags: [Experiments]
+      summary: Удалить эксперимент
+      responses:
+        '200':
+          description: Эксперимент удалён
+        '404':
+          description: Эксперимент не найден
+
+  /api/v1/experiments/{id}/results:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentID'
+
+    post:
+      tags: [Results]
+      summary: Добавить результат эксперимента
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateResult'
+      responses:
+        '201':
+          description: Результат сохранён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '400':
+          description: Ошибка валидации
+        '404':
+          description: Эксперимент не найден
+
+    get:
+      tags: [Results]
+      summary: Получить результаты эксперимента
+      responses:
+        '200':
+          description: Список результатов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Result'
+        '404':
+          description: Эксперимент не найден
+
+  /api/v1/experiments/{id}/compare:
+    parameters:
+      - $ref: '#/components/parameters/ExperimentID'
+
+    get:
+      tags: [Comparison]
+      summary: Сравнить результаты эксперимента
+      description: Группирует результаты по размеру входных данных и вычисляет средние показатели алгоритмов.
+      responses:
+        '200':
+          description: Результат сравнения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparisonResponse'
+        '404':
+          description: Эксперимент не найден
+
+components:
+  parameters:
+    ExperimentID:
+      name: id
+      in: path
+      required: true
+      description: Идентификатор эксперимента
+      schema:
+        type: integer
+        format: uint
+        example: 1
+
+  schemas:
+    CreateExperiment:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+          example: Sorting algorithms comparison
+        description:
+          type: string
+          maxLength: 1000
+          example: Comparing sorting algorithms
+
+    Experiment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Sorting algorithms comparison
+        description:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Result'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CreateResult:
+      type: object
+      required:
+        - algorithm
+        - input_size
+      properties:
+        algorithm:
+          type: string
+          maxLength: 100
+          example: QuickSort
+        input_size:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 100000
+        execution_time_ms:
+          type: number
+          format: double
+          minimum: 0
+          example: 12.5
+        memory_usage_mb:
+          type: number
+          format: double
+          minimum: 0
+          example: 4.2
+        accuracy:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+          example: 100
+
+    Result:
+      allOf:
+        - $ref: '#/components/schemas/CreateResult'
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            experiment_id:
+              type: integer
+              example: 1
+            created_at:
+              type: string
+              format: date-time
+
+    AlgorithmStatistics:
+      type: object
+      properties:
+        algorithm:
+          type: string
+          example: QuickSort
+        measurements:
+          type: integer
+          example: 3
+        avg_execution_time_ms:
+          type: number
+          example: 12.5
+        avg_memory_usage_mb:
+          type: number
+          example: 4.2
+        avg_accuracy:
+          type: number
+          example: 100
+
+    ComparisonGroup:
+      type: object
+      properties:
+        input_size:
+          type: integer
+          format: int64
+          example: 100000
+        algorithms:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlgorithmStatistics'
+        fastest:
+          type: string
+          example: QuickSort
+        most_memory_efficient:
+          type: string
+          example: HeapSort
+        highest_accuracy:
+          type: string
+          example: QuickSort
+
+    ComparisonResponse:
+      type: object
+      properties:
+        experiment_id:
+          type: integer
+          example: 1
+        comparisons:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComparisonGroup'

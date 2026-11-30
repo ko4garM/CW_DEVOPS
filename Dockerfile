@@ -24,6 +24,7 @@ RUN apk add --no-cache ca-certificates
 WORKDIR /app
 
 COPY --from=builder /app/experiment-comparator .
+COPY --from=builder /app/docs ./docs
 
 EXPOSE 8080
 

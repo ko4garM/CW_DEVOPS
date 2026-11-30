@@ -34,6 +34,7 @@ func main() {
 	comparisonHandler := handlers.NewComparisonHandler(comparisonService)
 
 	router := gin.Default()
+	router.Static("/docs", "./docs")
 
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{
